@@ -327,7 +327,7 @@ def main(argv: list[str] | None = None) -> int:
 
         df = load_sessions(a.dataset or DEFAULT_DATASET)
         bundle = build_bundle(df, settings, False,
-                              f"Modelos preliminares entrenados con los {len(df)} participantes del estudio (validación cruzada por participante, sin prueba final). Son orientativos.",
+                              f"Modelos preliminares entrenados con {len(df)} registros de sesión cuyo origen no pudo verificarse por completo (validación cruzada por participante, sin prueba externa). Son solo orientativos y no sirven para decisiones de salud.",
                               validation_text="validación cruzada por participante (5 pliegues × 5 repeticiones), sin prueba final")
     if not a.out:
         raise SystemExit("Indica --out con la ruta del paquete.")
