@@ -74,10 +74,6 @@ const PENDING_KEY = 'capstone.perfil.pendiente';
                   </li>
                 }
               </ul>
-              <p class="notice" role="note">
-                Esta aplicación no es un diagnóstico médico. Sus resultados son orientativos y se calcularon para adultos de 18 a 40 años.
-                Tus medidas se calculan en este teléfono y no se envían a ninguna parte; solo se guardan en la nube si inicias sesión y eliges guardar un perfil.
-              </p>
               <div class="actions">
                 <button type="button" class="btn" (click)="step.set('form')">Empezar</button>
                 <button type="button" class="btn secondary" (click)="step.set('history')">

@@ -182,6 +182,33 @@ def quick_spec(res: dict, sub: pd.DataFrame, comp, settings: EvaluationSettings,
     }
 
 
+# ----------------------------------------------------------------------------- niveles frente al grupo del estudio
+LOWER_IS_BETTER = {"Y1", "Y2"}  # menos grasa y menos tiempo de caminata indican mejor condición
+
+
+def study_levels(df: pd.DataFrame, elig) -> dict | None:
+    """Niveles por tercios de cada sexo en los registros del estudio. La exactitud balanceada sale de extra_analyses (misma regla de
+    tercios, predicciones fuera de muestra del modelo ganador); la app solo muestra el nivel si pasa del 70 %. No es una norma clínica."""
+    path = Path("salida/propios/extra/analisis_complementarios.json")
+    if not path.exists():
+        return None
+    conf = json.loads(path.read_text(encoding="utf-8"))["confusion"]
+    out = {}
+    for comp in COMPONENTS:
+        sub = df.loc[elig.masks[comp.key]]
+        y = sub[comp.target].to_numpy(float)
+        sex = sub["sexo"].to_numpy()
+        cut = lambda v: [float(x) for x in np.percentile(v, [100 / 3, 200 / 3])]
+        bal = float(conf[comp.key]["exactitud_balanceada"])
+        out[comp.key] = {
+            "labels": ["Bueno", "Medio", "Malo"] if comp.key in LOWER_IS_BETTER else ["Malo", "Medio", "Bueno"],
+            "cutoffs": cut(y), "bySex": {"F": cut(y[sex == "F"]), "M": cut(y[sex == "M"])}, "balancedAccuracy": bal,
+            "source": f"Nivel según los tercios de los {len(sub)} registros del estudio para tu sexo; al validarlo acertó en el {bal * 100:.0f} % de los casos. "
+                      "No es una norma clínica.",
+        }
+    return out
+
+
 # ----------------------------------------------------------------------------- paquete
 def build_bundle(df: pd.DataFrame, settings: EvaluationSettings, is_demo: bool, description: str,
                  validation_text: str = "validación cruzada por participante (exploratoria)", data_source: str | None = None) -> dict:
@@ -238,7 +265,7 @@ def build_bundle(df: pd.DataFrame, settings: EvaluationSettings, is_demo: bool, 
         },
         "inputs": inputs,
         "components": components,
-        "levels": None,
+        "levels": None if is_demo else study_levels(df, elig),
     }
 
 

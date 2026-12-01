@@ -81,6 +81,14 @@ describe('Perfil: reglas de salida por componente', () => {
     const high = { Y1: { ...levels.Y1, cutoffs: [40, 55] as [number, number] } };
     expect(computeProfile(bundle({ levels: high }), values)[0].level).toBe('Alto'); // 62 >= 55
   });
+
+  it('usa los puntos de corte del sexo de la persona y no da nivel si falta el sexo', () => {
+    const levels = { Y1: { labels: ['Malo', 'Medio', 'Bueno'] as [string, string, string], cutoffs: [0, 0] as [number, number],
+      bySex: { F: [40, 55] as [number, number], M: [70, 80] as [number, number] }, balancedAccuracy: 0.8, source: 'prueba' } };
+    expect(computeProfile(bundle({ levels }), { ...values, sexo_f: 1 })[0].level).toBe('Bueno'); // 62 >= 55 en mujeres
+    expect(computeProfile(bundle({ levels }), { ...values, sexo_f: 0 })[0].level).toBe('Malo'); // 62 < 70 en hombres
+    expect(computeProfile(bundle({ levels }), values)[0].level).toBeNull();
+  });
 });
 
 describe('Perfil: validación de entradas', () => {

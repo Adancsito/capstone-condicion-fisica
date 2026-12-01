@@ -134,10 +134,14 @@ export interface ComponentSpec {
   evidence?: 'solida' | 'limitada' | null;
 }
 
-/** Niveles Bajo/Promedio/Alto: solo con puntos de corte externos y exactitud balanceada mayor al 70 %. */
+/**
+ * Niveles de tres categorías: solo con exactitud balanceada mayor al 70 %. `labels` va en el orden del valor (de menor a mayor);
+ * `bySex` trae puntos de corte propios de cada sexo (sexo_f = 1 mujer, 0 hombre) y, si está, reemplaza a `cutoffs`.
+ */
 export interface LevelSpec {
   labels: [string, string, string];
   cutoffs: [number, number];
+  bySex?: { F: [number, number]; M: [number, number] };
   balancedAccuracy: number;
   source: string;
 }

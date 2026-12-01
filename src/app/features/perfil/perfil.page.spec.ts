@@ -50,9 +50,8 @@ describe('PerfilPage (con el paquete de demostración)', () => {
 
   afterEach(() => localStorage.removeItem('capstone.perfil.historial'));
 
-  it('rotula el paquete de demostración y aclara que no es un diagnóstico', () => {
+  it('rotula el paquete de demostración', () => {
     expect(el.querySelector('.demo-banner')?.textContent).toContain('DEMOSTRACIÓN');
-    expect(el.textContent).toContain('no es un diagnóstico médico');
   });
 
   it('genera el formulario a partir del paquete y marca las obligatorias', async () => {
@@ -142,7 +141,7 @@ describe('PerfilPage (con el paquete del estudio)', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.demo-banner')).toBeNull();
-    expect(el.textContent).toContain('participantes del estudio');
+    expect(el.textContent).toContain('registros de sesión');
     expect(el.textContent).not.toContain('DEMOSTRACIÓN');
   });
 

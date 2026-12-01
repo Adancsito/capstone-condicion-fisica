@@ -31,13 +31,18 @@ import { TestIconComponent } from './test-icon.component';
           <p class="notice info" role="note">Evidencia limitada: al repetir la validación con otras personas, la ventaja de este modelo sobre la regresión de peso y talla podría no sostenerse.</p>
         }
         @if (result().level) {
-          <p class="level"><span class="badge ok">Nivel: {{ result().level }}</span></p>
+          <p class="level">
+            <span class="badge" [class.ok]="result().level === 'Bueno'" [class.warn]="result().level === 'Malo'">Nivel: {{ result().level }}</span>
+            <span class="muted level-note">frente al grupo del estudio</span>
+          </p>
         }
         @if (isDemo()) {
           <p><span class="badge warn">DEMOSTRACIÓN</span></p>
         }
         <app-ruler [value]="result().value" [range]="result().observedRange" [unit]="result().unit" [decimals]="decimals()" [levels]="result().levelSpec" />
-        @if (result().observedRange) {
+        @if (result().levelSpec; as l) {
+          <p class="muted caption">{{ l.source }}</p>
+        } @else if (result().observedRange) {
           <p class="muted caption">La banda muestra los valores medidos en el estudio. Sirve de referencia, no es una norma.</p>
         }
         <details>
@@ -142,6 +147,15 @@ import { TestIconComponent } from './test-icon.component';
     }
     .caption {
       font-size: 0.82rem;
+    }
+    .level {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    .level-note {
+      font-size: 0.8rem;
     }
     details {
       border-top: 0.5px solid var(--color-border);

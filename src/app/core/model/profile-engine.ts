@@ -96,8 +96,22 @@ export function validateInputs(
   return errors;
 }
 
-function levelFor(spec: LevelSpec | undefined, value: number): string | null {
+/** Puntos de corte que se aplican a esta persona: los de su sexo si el paquete los trae por sexo. */
+function resolveLevel(spec: LevelSpec | undefined, sexF: number | null | undefined): LevelSpec | null {
   if (!spec || spec.balancedAccuracy <= BALANCED_ACCURACY_THRESHOLD) {
+    return null;
+  }
+  if (!spec.bySex) {
+    return spec;
+  }
+  if (sexF !== 0 && sexF !== 1) {
+    return null;
+  }
+  return { ...spec, cutoffs: sexF === 1 ? spec.bySex.F : spec.bySex.M };
+}
+
+function levelFor(spec: LevelSpec | null, value: number): string | null {
+  if (!spec) {
     return null;
   }
   if (value < spec.cutoffs[0]) {
@@ -168,10 +182,12 @@ export function computeProfile(bundle: ModelBundle, values: InputValues): Compon
       return direct(c, 'El modelo no superó los criterios de desempeño frente a la línea de base.');
     }
     const value = (v: number, mode: 'rapida' | 'completa', metrics: ComponentSpec['metrics'], family: string | null): ComponentResult => {
-      const level = levelFor(bundle.levels?.[c.key], v);
+      // el nivel se validó con el modelo completo: la estimación rápida no lo muestra
+      const spec = mode === 'completa' ? resolveLevel(bundle.levels?.[c.key], values['sexo_f']) : null;
+      const level = levelFor(spec, v);
       return {
         key: c.key, name: c.name, unit: c.unit, status: 'value', value: v, level, mode, fullMae: mode === 'rapida' ? (c.metrics?.mae ?? null) : null,
-        levelSpec: level ? (bundle.levels?.[c.key] ?? null) : null, observedRange: c.observedRange ?? null,
+        levelSpec: level ? spec : null, observedRange: c.observedRange ?? null,
         evidence: mode === 'completa' ? (c.evidence ?? null) : null,
         reason: null, directTest: c.directTest, family, metrics, note: c.note,
       };
