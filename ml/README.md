@@ -25,7 +25,7 @@ python -m pytest                           # pruebas del programa (datos sintét
 3. **Elegibilidad por componente**, con el motivo de cada exclusión: consentimiento, PAR-Q+ apto, criterio de seguridad, edad de 18 a 40
    años, y para cada prueba su regla propia (trotó en el UKK, edad fuera de 20 a 65 para el UKK, terminó por dolor en el tronco, equipo
    no realizado).
-4. **Modelos** (solo si un componente tiene filas suficientes): regresión lineal (línea de base), Random Forest y XGBoost, con cuatro
+4. **Modelos** (solo si un componente tiene filas suficientes): regresión lineal (línea de base), Ridge, SVR, Random Forest, XGBoost e HistGradientBoosting, con cuatro
    conjuntos de entradas (peso y talla; ampliado con las cinco circunferencias; ambos con y sin edad y sexo). Validación cruzada
    repetida **por participante**; si se indica `--holdout`, también una prueba final con participantes que nunca se usaron para ajustar.
 5. **Decisión por componente.** Cumple si el MAE del ganador es menor que el de la línea de base y que el de predecir la media. Si no
