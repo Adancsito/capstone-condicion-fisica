@@ -24,7 +24,7 @@ from xgboost import XGBRegressor
 from .config import (BASIC_X, COMPONENTS, COVARIATES, DEFAULT_DATASET, EXTENDED_X, FEATURE_SETS, MIN_ROWS_RELIABLE,
                      RANDOM_FOREST_PARAMS, XGBOOST_PARAMS, EvaluationSettings)
 from .data import add_derived, read_validation_ranges
-from .modeling import evaluate_component, make_model
+from .modeling import FAMILY, evaluate_component, make_model
 from .quality import eligibility
 
 SCHEMA_VERSION = 1
@@ -102,6 +102,35 @@ def xgboost_spec(m: XGBRegressor, features: list[str]) -> dict:
     return {"type": "xgboost", "baseScore": _base_score(booster), "trees": trees}
 
 
+def ridge_spec(pipe) -> dict:
+    """Ridge con entradas estandarizadas equivale a una regresión lineal en las unidades originales: se exporta como lineal."""
+    sc, rg = pipe[0], pipe[-1]
+    coef = rg.coef_ / sc.scale_
+    return {"type": "linear", "intercept": float(rg.intercept_ - np.sum(coef * sc.mean_)), "coef": [float(c) for c in coef]}
+
+
+def svr_spec(ttr) -> dict:
+    """SVR de núcleo RBF: y = escala_y · (Σ αᵢ·exp(−γ‖z − svᵢ‖²) + b) + media_y, con z = (x − media_x) / escala_x."""
+    sc, svr = ttr.regressor_[0], ttr.regressor_[-1]
+    ty = ttr.transformer_
+    return {"type": "svr", "xMean": [float(v) for v in sc.mean_], "xScale": [float(v) for v in sc.scale_],
+            "yMean": float(ty.mean_[0]), "yScale": float(ty.scale_[0]), "gamma": float(svr._gamma),
+            "intercept": float(svr.intercept_[0]), "dualCoef": [float(v) for v in svr.dual_coef_[0]],
+            "supportVectors": [[float(v) for v in row] for row in svr.support_vectors_]}
+
+
+def hist_gb_spec(m) -> dict:
+    """HistGradientBoosting: base + suma de las hojas; en cada nodo va a la izquierda si x <= umbral (o si falta y así lo indica)."""
+    trees = []
+    for (pred,) in m._predictors:
+        n = pred.nodes
+        trees.append({"feature": [int(f) for f in n["feature_idx"]], "threshold": [float(t) for t in n["num_threshold"]],
+                      "left": [int(v) for v in n["left"]], "right": [int(v) for v in n["right"]],
+                      "missingLeft": [int(v) for v in n["missing_go_to_left"]], "leaf": [int(v) for v in n["is_leaf"]],
+                      "value": [float(v) for v in n["value"]]})
+    return {"type": "hist_gb", "baseScore": float(np.ravel(m._baseline_prediction)[0]), "trees": trees}
+
+
 def model_spec(model, name: str, features: list[str]) -> dict:
     if name == "lineal":
         return linear_spec(model)
@@ -109,6 +138,12 @@ def model_spec(model, name: str, features: list[str]) -> dict:
         return forest_spec(model)
     if name == "xgboost":
         return xgboost_spec(model, features)
+    if name == "ridge":
+        return ridge_spec(model)
+    if name == "svr":
+        return svr_spec(model)
+    if name == "hist_gb":
+        return hist_gb_spec(model)
     raise ValueError(name)
 
 
@@ -140,7 +175,7 @@ def quick_spec(res: dict, sub: pd.DataFrame, comp, settings: EvaluationSettings,
     meets = bool(best["mae"] < base["mae"] and best["rmse"] < base["rmse"] and best["r2"] > base["r2"] and best["mae"] < res["referencia_media_mae"] and len(sub) >= MIN_ROWS_RELIABLE)
     return {
         "features": cols, "model": model_spec(model, best["modelo"], cols),
-        "family": {"lineal": "regresión lineal", "random_forest": "Random Forest", "xgboost": "XGBoost"}[best["modelo"]],
+        "family": FAMILY[best["modelo"]],
         "featureSet": "basica_edad_sexo", "meetsCriteria": meets,
         "metrics": {"mae": best["mae"], "rmse": best["rmse"], "r2": best["r2"], "bias": best["sesgo"], "baselineMae": base["mae"], "n": int(len(sub)), "validation": validation_text},
         "trainRange": {c: [float(X[c].min()), float(X[c].max())] for c in cols},
@@ -172,7 +207,7 @@ def build_bundle(df: pd.DataFrame, settings: EvaluationSettings, is_demo: bool, 
             used_features += [c for c in quick["features"] if c not in used_features]
         components.append({
             **base, "features": cols, "model": model_spec(model, win.model, cols),
-            "family": {"lineal": "regresión lineal", "random_forest": "Random Forest", "xgboost": "XGBoost"}[win.model],
+            "family": FAMILY[win.model],
             "featureSet": win.features,
             "meetsCriteria": bool(res["cumple_criterios"] and len(sub) >= MIN_ROWS_RELIABLE),
             "metrics": {"mae": res["ganador"]["mae"], "rmse": res["ganador"]["rmse"], "r2": res["ganador"]["r2"],
@@ -241,8 +276,12 @@ def parity_cases(path: Path, n_cases: int = 25, seed: int = 11) -> None:
         "random_forest": RandomForestRegressor(random_state=seed, **{**RANDOM_FOREST_PARAMS, "n_estimators": 40}).fit(X, y),
         "xgboost": XGBRegressor(random_state=seed, **{**XGBOOST_PARAMS, "n_estimators": 60}).fit(X, y),
     }
+    models["ridge"] = make_model("ridge", seed).fit(X, y)
+    models["svr"] = make_model("svr", seed).fit(X, y)
+    models["hist_gb"] = make_model("hist_gb", seed).fit(X, y)
     specs = {"linear": linear_spec(models["linear"]), "random_forest": forest_spec(models["random_forest"]),
-             "xgboost": xgboost_spec(models["xgboost"], features)}
+             "xgboost": xgboost_spec(models["xgboost"], features), "ridge": ridge_spec(models["ridge"]),
+             "svr": svr_spec(models["svr"]), "hist_gb": hist_gb_spec(models["hist_gb"])}
     rng = np.random.default_rng(seed + 5)
     cases = []
     lo, hi = X.min(), X.max()
@@ -254,7 +293,7 @@ def parity_cases(path: Path, n_cases: int = 25, seed: int = 11) -> None:
         cases.append({"inputs": row, "expected": {k: float(m.predict(frame)[0]) for k, m in models.items()}})
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"features": features, "models": specs, "cases": cases,
-                                "nota": "DATOS SINTÉTICOS: solo prueban que la app calcula lo mismo que scikit-learn y XGBoost."}), encoding="utf-8")
+                                "nota": "DATOS SINTÉTICOS: solo prueban que la app calcula lo mismo que scikit-learn y XGBoost (seis modelos)."}), encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:

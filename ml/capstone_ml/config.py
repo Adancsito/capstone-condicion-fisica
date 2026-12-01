@@ -96,3 +96,8 @@ class EvaluationSettings:
 RANDOM_FOREST_PARAMS = dict(n_estimators=200, min_samples_leaf=3, max_features=1.0, n_jobs=-1)
 XGBOOST_PARAMS = dict(n_estimators=150, learning_rate=0.05, max_depth=2, subsample=0.8, colsample_bytree=0.8,
                       reg_lambda=1.0, n_jobs=1, verbosity=0)
+# Modelos agregados el 1-dic-2026 por recomendación del docente (más modelos comparados). Entradas estandarizadas;
+# en SVR también la salida, para que C y epsilon valgan en cualquier unidad. Ridge elige alpha con validación interna.
+RIDGE_ALPHAS = [10.0 ** (k / 2) for k in range(-6, 7)]  # 0,001 a 1000
+SVR_PARAMS = dict(kernel="rbf", C=10.0, epsilon=0.1, gamma="scale")
+HIST_GB_PARAMS = dict(max_depth=3, learning_rate=0.05, max_iter=200, min_samples_leaf=10, l2_regularization=1.0)

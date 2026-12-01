@@ -25,7 +25,7 @@ OUTER_K, OUTER_REPEATS, INNER_K, N_BOOT = 5, 3, 4, 2000
 
 # ------------------------------------------------------------------------------------------- validación anidada
 def _select(sub: pd.DataFrame, comp, train_idx: np.ndarray, seed: int) -> tuple[str, str]:
-    """Elige la mejor de las 12 combinaciones usando SOLO los participantes de entrenamiento (validación interna)."""
+    """Elige la mejor de las 24 combinaciones usando SOLO los participantes de entrenamiento (validación interna)."""
     tr = sub.iloc[train_idx].reset_index(drop=True)
     y = tr[comp.target].to_numpy(float)
     groups = tr["id_participante"].astype(str).to_numpy()

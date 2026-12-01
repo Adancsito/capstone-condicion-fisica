@@ -14,7 +14,7 @@ describe('Evaluadores de modelo: paridad con Python', () => {
   // Tolerancia: los árboles comparan en precisión simple; la suma de hojas se acumula en doble precisión.
   const TOL = 1e-3;
 
-  for (const name of ['linear', 'random_forest', 'xgboost']) {
+  for (const name of ['linear', 'random_forest', 'xgboost', 'ridge', 'svr', 'hist_gb']) {
     it(`${name} coincide con scikit-learn/XGBoost en ${data.cases.length} casos fijos`, () => {
       let worst = 0;
       for (const c of data.cases) {

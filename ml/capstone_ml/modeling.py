@@ -11,12 +11,16 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 from sklearn.base import RegressorMixin, clone
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.linear_model import LinearRegression
+from sklearn.compose import TransformedTargetRegressor
+from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
+from sklearn.linear_model import LinearRegression, RidgeCV
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVR
 from xgboost import XGBRegressor
 
-from .config import (BASELINE_FEATURES, BASELINE_MODEL, COMPONENTS, FEATURE_SETS, RANDOM_FOREST_PARAMS, XGBOOST_PARAMS,
-                     Component, EvaluationSettings)
+from .config import (BASELINE_FEATURES, BASELINE_MODEL, COMPONENTS, FEATURE_SETS, HIST_GB_PARAMS, RANDOM_FOREST_PARAMS,
+                     RIDGE_ALPHAS, SVR_PARAMS, XGBOOST_PARAMS, Component, EvaluationSettings)
 
 
 # ----------------------------------------------------------------------------- modelos
@@ -27,6 +31,12 @@ def make_model(name: str, seed: int) -> RegressorMixin:
         return RandomForestRegressor(random_state=seed, **RANDOM_FOREST_PARAMS)
     if name == "xgboost":
         return XGBRegressor(random_state=seed, **XGBOOST_PARAMS)
+    if name == "ridge":
+        return make_pipeline(StandardScaler(), RidgeCV(alphas=RIDGE_ALPHAS))
+    if name == "svr":
+        return TransformedTargetRegressor(regressor=make_pipeline(StandardScaler(), SVR(**SVR_PARAMS)), transformer=StandardScaler())
+    if name == "hist_gb":
+        return HistGradientBoostingRegressor(random_state=seed, **HIST_GB_PARAMS)
     if name == "media":  # referencia: predice siempre la media del ajuste
         return MeanRegressor()
     raise ValueError(f"Modelo desconocido: {name}")
@@ -49,7 +59,9 @@ class MeanRegressor(RegressorMixin):
         return self
 
 
-MODEL_NAMES = ["lineal", "random_forest", "xgboost"]
+MODEL_NAMES = ["lineal", "random_forest", "xgboost", "ridge", "svr", "hist_gb"]
+FAMILY = {"lineal": "regresión lineal", "random_forest": "Random Forest", "xgboost": "XGBoost", "ridge": "regresión Ridge",
+          "svr": "SVR", "hist_gb": "HistGradientBoosting"}
 
 
 # ----------------------------------------------------------------------------- particiones

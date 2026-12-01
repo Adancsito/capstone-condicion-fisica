@@ -117,7 +117,7 @@ def test_models_run_and_signal_is_recovered(book):
     # en los datos sintéticos la fuerza depende del peso y del sexo: debe superar a la media
     assert grip["ganador"]["mae"] < grip["referencia_media_mae"]
     assert grip["cumple_criterios"] in (True, False)
-    assert {t["modelo"] for t in grip["tabla"]} == {"lineal", "random_forest", "xgboost"}
+    assert {t["modelo"] for t in grip["tabla"]} == {"lineal", "random_forest", "xgboost", "ridge", "svr", "hist_gb"}
     # el tronco es ruido puro: no debería salir una mejora clara sobre la media
     assert res["Y4"]["ganador"]["r2"] < 0.3
 

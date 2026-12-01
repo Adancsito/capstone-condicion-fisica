@@ -60,7 +60,36 @@ export interface XgbSpec {
   trees: XgbTree[];
 }
 
-export type ModelSpec = LinearSpec | ForestSpec | XgbSpec;
+/** SVR de núcleo RBF con entradas y salida estandarizadas (los vectores de soporte están en la escala estandarizada). */
+export interface SvrSpec {
+  type: 'svr';
+  xMean: number[];
+  xScale: number[];
+  yMean: number;
+  yScale: number;
+  gamma: number;
+  intercept: number;
+  dualCoef: number[];
+  supportVectors: number[][];
+}
+
+export interface HistGbTree {
+  feature: number[];
+  threshold: number[];
+  left: number[];
+  right: number[];
+  missingLeft: number[];
+  leaf: number[];
+  value: number[];
+}
+
+export interface HistGbSpec {
+  type: 'hist_gb';
+  baseScore: number;
+  trees: HistGbTree[];
+}
+
+export type ModelSpec = LinearSpec | ForestSpec | XgbSpec | SvrSpec | HistGbSpec;
 
 export interface ComponentMetrics {
   mae: number;
